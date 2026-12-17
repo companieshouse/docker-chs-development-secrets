@@ -6,6 +6,10 @@ Docker CHS Development system. This allows developers/testers to run local
 copies of CHS micro-services on their own systems to aid development and
 testing.
 
+**NOTE** In a fresh deployment of this project, the `common` group should have
+been deployed first, to ensure that the KMS resources that this grtoup depends
+on, have been created.
+
 ## Vault Source Secrets
 
 A collection of secrets is stored in Vault for each local environment. There
@@ -24,8 +28,9 @@ but also more widely (i.e. 'cidev', 'phoenix', etc). This is due to the pattern
 used for Parameter Store param names (see below).
 
 The use of `<role>` allows for path hierarchies that support configuring a
-single Vault policy to grant rights to secrets management for either development
-or test teams specfically.
+single Vault policy to grant rights to secrets management for different teams
+(e.g. developers versus testers). Currently, only a `developers` role has been
+configured.
 
 Under each `<environment>` should be one or more secrets (typically a 'global'
 secret for common properties amongst multiple services, plus a secret for each
@@ -49,18 +54,15 @@ This matches the existing pattern used by the CHS ECS services.
 Within the Concourse `docker-chs-development-secrets` pipeline, Terraform
 'plan'/'apply' jobs should be configured for each environment.
 
-The `plan` job for a given environment should include a `set-terraform-variables`
-task to provide the necessary configuration:
-
-Mandatory:
-```
-environment=<environment name>
-```
+The `plan` job for a given environment can include a `set-terraform-variables`
+task to provide optional configuration. This will only be necessary in the case
+of additional roles being added to the project, or the project being deployed to
+an account other than `development-eu-west-2`
 
 Optional:
 ```
 aws_profile=<AWS account and region> # Defaults to 'development-eu-west-2'
-role=<'developer' or 'tester'>       # Defaults to 'developer'
+role=<e.g. 'developer' or 'tester'>  # Defaults to 'developer'
 ```
 
 <!-- BEGIN_TF_DOCS -->
@@ -76,19 +78,20 @@ role=<'developer' or 'tester'>       # Defaults to 'developer'
 
 | Name | Version |
 |------|---------|
+| <a name="provider_aws"></a> [aws](#provider\_aws) | 6.75.0 |
 | <a name="provider_vault"></a> [vault](#provider\_vault) | 5.14.0 |
 
 ## Modules
 
 | Name | Source | Version |
 |------|--------|---------|
-| <a name="module_kms_key"></a> [kms\_key](#module\_kms\_key) | git@github.com:companieshouse/terraform-modules//aws/kms | 1.0.463 |
 | <a name="module_secrets"></a> [secrets](#module\_secrets) | git@github.com:companieshouse/terraform-modules//aws/parameter-store | 1.0.463 |
 
 ## Resources
 
 | Name | Type |
 |------|------|
+| [aws_kms_alias.kms](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/data-sources/kms_alias) | data source |
 | [vault_generic_secret.secret](https://registry.terraform.io/providers/hashicorp/vault/5.14.0/docs/data-sources/generic_secret) | data source |
 | [vault_kv_secrets_list.secrets](https://registry.terraform.io/providers/hashicorp/vault/5.14.0/docs/data-sources/kv_secrets_list) | data source |
 
@@ -97,7 +100,7 @@ role=<'developer' or 'tester'>       # Defaults to 'developer'
 | Name | Description | Type | Default | Required |
 |------|-------------|------|---------|:--------:|
 | <a name="input_aws_profile"></a> [aws\_profile](#input\_aws\_profile) | The name of the AWS profile under which secrets are stored in Vault | `string` | `"development-eu-west-2"` | no |
-| <a name="input_aws_region"></a> [aws\_region](#input\_aws\_region) | The region in which we are provisioning | `string` | `"eu-west-2"` | no |
+| <a name="input_aws_region"></a> [aws\_region](#input\_aws\_region) | The region in which we are provisioning resourcess | `string` | `"eu-west-2"` | no |
 | <a name="input_environment"></a> [environment](#input\_environment) | The name of the local environment for which secrets data will be loaded into Parameter Store | `string` | n/a | yes |
 | <a name="input_hashicorp_vault_password"></a> [hashicorp\_vault\_password](#input\_hashicorp\_vault\_password) | The password used when retrieving configuration from Hashicorp Vault | `string` | n/a | yes |
 | <a name="input_hashicorp_vault_username"></a> [hashicorp\_vault\_username](#input\_hashicorp\_vault\_username) | The username used when retrieving configuration from Hashicorp Vault | `string` | n/a | yes |

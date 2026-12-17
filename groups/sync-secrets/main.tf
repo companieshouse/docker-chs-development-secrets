@@ -18,20 +18,11 @@ provider "aws" {
   region = var.aws_region
 }
 
-module "kms_key" {
-  source = "git@github.com:companieshouse/terraform-modules//aws/kms?ref=1.0.463"
-
-  description         = "KMS key used to secure Parameter Store params, holding Docker CHS Environment local emvironment variable secrets"
-  enable_key_rotation = false
-  kms_key_alias       = "docker-chs-development-secrets"
-  tags                = local.tags
-}
-
 module "secrets" {
   for_each = local.secret_data
   source   = "git@github.com:companieshouse/terraform-modules//aws/parameter-store?ref=1.0.463"
 
-  kms_key_id  = module.kms_key.key_id
+  kms_key_id  = data.aws_kms_alias.kms.target_key_arn
   name_prefix = "${each.key}-${var.environment}"
   secrets     = nonsensitive(each.value)
 }
