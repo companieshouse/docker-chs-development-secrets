@@ -1,0 +1,7 @@
+locals {
+
+  secrets_path = "applications/${var.aws_profile}/docker-chs-development/${var.role}/${var.environment}"
+  secret_names = nonsensitive(data.vault_kv_secrets_list.secrets.names)
+  secret_data  = { for secret_name in local.secret_names : secret_name => data.vault_generic_secret.secret[secret_name].data }
+
+}
